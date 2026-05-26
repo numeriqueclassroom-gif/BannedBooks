@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Banned Books — Learning Path</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1a1410;--parchment:#faf7f2;--cream:#f2ede4;
+  --warm-gray:#7a7065;--border:#d8cfc4;
+  --s1:#8c1c13;--s2:#2a5c8f;--s3:#3d6b3a;
+  --correct:#2e7d32;--wrong:#b71c1c;--locked:#b0a89e;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--parchment);color:var(--ink);font-family:"DM Sans",sans-serif;font-weight:300;line-height:1.7;min-height:100vh;}
+body::before{content:"";position:fixed;inset:0;background-image:repeating-linear-gradient(0deg,transparent,transparent 28px,rgba(0,0,0,.012) 28px,rgba(0,0,0,.012) 29px);pointer-events:none;z-index:0;}
+
+/* NAV */
+.top-nav{position:sticky;top:0;z-index:100;background:var(--ink);display:flex;align-items:center;gap:0;border-bottom:2px solid var(--border);}
+.nav-step{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 8px;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:#8a8078;cursor:not-allowed;transition:.2s;border-right:0.5px solid #333;position:relative;}
+.nav-step:last-child{border-right:none;}
+.nav-step.unlocked{color:#e8e2d8;cursor:pointer;}
+.nav-step.unlocked:hover{background:#2a2520;}
+.nav-step.active{color:#fff;}
+.nav-step.active.s1{border-bottom:3px solid var(--s1);}
+.nav-step.active.s2{border-bottom:3px solid var(--s2);}
+.nav-step.active.s3{border-bottom:3px solid var(--s3);}
+.nav-dot{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.5;flex-shrink:0;}
+.nav-step.active .nav-dot,.nav-step.unlocked .nav-dot{opacity:1;}
+.lock-icon{font-size:12px;opacity:.5;}
+
+/* PAGES */
+.session-page{display:none;max-width:860px;margin:0 auto;padding:40px 44px 64px;}
+.session-page.visible{display:block;}
+
+/* HEADER */
+.s-header{border-bottom:1.5px solid var(--ink);padding-bottom:22px;margin-bottom:28px;}
+.eyebrow{font-size:10px;font-weight:500;letter-spacing:.25em;text-transform:uppercase;margin-bottom:8px;}
+.s1 .eyebrow,.eyebrow.c1{color:var(--s1);}
+.s2 .eyebrow,.eyebrow.c2{color:var(--s2);}
+.s3 .eyebrow,.eyebrow.c3{color:var(--s3);}
+h1{font-family:"Playfair Display",serif;font-size:30px;font-weight:700;line-height:1.2;}
+h1 em{font-style:italic;}
+.s1 h1 em{color:var(--s1);}
+.s2 h1 em{color:var(--s2);}
+.s3 h1 em{color:var(--s3);}
+.seq-info{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+.seq-tag{font-size:11px;color:var(--warm-gray);padding:3px 10px;border:0.5px solid var(--border);border-radius:2px;}
+
+/* SECTIONS */
+.section{margin-bottom:28px;}
+.section-label{font-size:9px;letter-spacing:.22em;text-transform:uppercase;font-weight:500;margin-bottom:12px;padding-bottom:6px;}
+.s1 .section-label{color:var(--s1);border-bottom:1px solid var(--s1);}
+.s2 .section-label{color:var(--s2);border-bottom:1px solid var(--s2);}
+.s3 .section-label{color:var(--s3);border-bottom:1px solid var(--s3);}
+
+/* STAT ROW */
+.stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px;}
+.stat{background:#fff;border:0.5px solid var(--border);border-radius:4px;padding:12px 14px;text-align:center;}
+.stat-num{font-family:"Playfair Display",serif;font-size:26px;font-weight:700;color:var(--s1);line-height:1;}
+.stat-label{font-size:11px;color:var(--warm-gray);margin-top:4px;line-height:1.4;}
+
+/* DOC CARDS */
+.doc-card{border:0.5px solid var(--border);border-radius:4px;background:#fff;margin-bottom:12px;overflow:hidden;}
+.doc-header{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--cream);border-bottom:0.5px solid var(--border);flex-wrap:wrap;}
+.doc-type{font-size:9px;letter-spacing:.15em;text-transform:uppercase;font-weight:500;padding:2px 8px;border-radius:2px;}
+.t-red{background:#fde8e8;color:var(--s1);}
+.t-blue{background:#e8f0fd;color:var(--s2);}
+.t-green{background:#e8f5e8;color:var(--s3);}
+.t-amber{background:#faeeda;color:#633806;}
+.t-gray{background:var(--cream);color:var(--warm-gray);}
+.doc-title{font-family:"Playfair Display",serif;font-size:13px;font-weight:700;}
+.doc-source{font-size:11px;color:var(--warm-gray);margin-left:auto;font-style:italic;}
+.doc-body{padding:13px 18px;font-size:13px;line-height:1.75;color:var(--ink);}
+.doc-body p{margin-bottom:9px;}
+.doc-body p:last-child{margin-bottom:0;}
+.bquote{border-left:3px solid var(--border);padding:7px 13px;background:var(--cream);border-radius:0 3px 3px 0;font-style:italic;margin:9px 0;font-size:12.5px;}
+.bquote.red{border-left-color:var(--s1);}
+.bquote.blue{border-left-color:var(--s2);}
+.bquote.green{border-left-color:var(--s3);}
+.highlight-box{background:#f0f7f0;border:0.5px solid var(--s3);border-radius:4px;padding:10px 14px;margin:9px 0;font-size:13px;}
+.note{font-size:11.5px;color:var(--warm-gray);font-style:italic;padding:7px 11px;background:var(--cream);border-radius:3px;margin-top:7px;}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;margin-top:8px;}
+table{width:100%;border-collapse:collapse;font-size:12.5px;}
+th{background:var(--ink);color:var(--parchment);padding:7px 11px;text-align:left;font-weight:500;font-size:10.5px;letter-spacing:.05em;}
+td{padding:7px 11px;border-bottom:0.5px solid var(--border);vertical-align:top;line-height:1.5;}
+tr:last-child td{border-bottom:none;}
+tr:nth-child(even) td{background:var(--cream);}
+
+/* TASK BOX */
+.task-box{background:var(--ink);color:var(--parchment);border-radius:4px;padding:18px 22px;margin-bottom:18px;}
+.task-label{font-size:9px;letter-spacing:.22em;text-transform:uppercase;font-weight:500;margin-bottom:9px;}
+.task-box ul{list-style:none;}
+.task-box ul li{font-size:13px;color:#e8e2d8;padding:4px 0 4px 17px;position:relative;border-bottom:0.5px solid rgba(255,255,255,.08);}
+.task-box ul li:last-child{border-bottom:none;}
+.task-box ul li::before{content:"→";position:absolute;left:0;font-size:11px;}
+
+/* QUIZ SECTION */
+.quiz-zone{margin-top:32px;border-top:2px dashed var(--border);padding-top:28px;}
+.quiz-header{display:flex;align-items:center;gap:12px;margin-bottom:22px;}
+.quiz-badge{font-size:10px;letter-spacing:.18em;text-transform:uppercase;font-weight:500;padding:5px 14px;border-radius:2px;color:#fff;}
+.s1 .quiz-badge{background:var(--s1);}
+.s2 .quiz-badge{background:var(--s2);}
+.s3 .quiz-badge{background:var(--s3);}
+.quiz-title{font-family:"Playfair Display",serif;font-size:18px;font-weight:700;}
+.quiz-sub{font-size:12.5px;color:var(--warm-gray);margin-top:3px;}
+
+.q-block{background:#fff;border:0.5px solid var(--border);border-radius:4px;padding:16px 18px;margin-bottom:14px;}
+.q-num{font-size:9px;letter-spacing:.18em;text-transform:uppercase;font-weight:500;color:var(--warm-gray);margin-bottom:6px;}
+.q-text{font-size:13.5px;font-weight:400;margin-bottom:12px;line-height:1.65;}
+
+/* MCQ */
+.mcq-options{display:flex;flex-direction:column;gap:7px;}
+.mcq-opt{display:flex;align-items:flex-start;gap:10px;padding:9px 13px;border:0.5px solid var(--border);border-radius:4px;cursor:pointer;transition:.15s;font-size:13px;line-height:1.55;}
+.mcq-opt:hover{background:var(--cream);}
+.mcq-opt.selected{border-color:var(--ink);background:var(--cream);}
+.mcq-opt input{margin-top:3px;flex-shrink:0;}
+
+/* TRUE/FALSE */
+.tf-options{display:flex;gap:10px;}
+.tf-btn{flex:1;padding:9px;border:0.5px solid var(--border);border-radius:4px;cursor:pointer;font-size:13px;font-weight:500;text-align:center;transition:.15s;background:#fff;}
+.tf-btn:hover{background:var(--cream);}
+.tf-btn.selected{background:var(--ink);color:#fff;border-color:var(--ink);}
+
+/* DRAG DROP */
+.drag-area{display:flex;gap:16px;flex-wrap:wrap;}
+.drag-column{flex:1;min-width:160px;}
+.drag-col-title{font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--warm-gray);margin-bottom:8px;padding-bottom:5px;border-bottom:0.5px solid var(--border);}
+.drop-zone{min-height:44px;border:1.5px dashed var(--border);border-radius:4px;padding:6px;display:flex;flex-direction:column;gap:5px;transition:.15s;}
+.drop-zone.drag-over{border-color:var(--ink);background:var(--cream);}
+.drag-item{padding:7px 10px;background:#fff;border:0.5px solid var(--border);border-radius:3px;font-size:12px;cursor:grab;line-height:1.45;user-select:none;}
+.drag-item:active{cursor:grabbing;opacity:.8;}
+.drag-bank{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+
+/* SUBMIT & FEEDBACK */
+.quiz-submit{display:block;width:100%;margin-top:20px;padding:13px;border:none;border-radius:4px;font-size:13.5px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:.2s;color:#fff;}
+.s1-page .quiz-submit{background:var(--s1);}
+.s2-page .quiz-submit{background:var(--s2);}
+.s3-page .quiz-submit{background:var(--s3);}
+.quiz-submit:hover{opacity:.88;}
+.quiz-submit:disabled{background:var(--locked);cursor:not-allowed;}
+
+.feedback-panel{margin-top:20px;border-radius:4px;padding:18px 22px;display:none;}
+.feedback-panel.visible{display:block;}
+.feedback-panel.pass{background:#e8f5e8;border:1px solid var(--s3);}
+.feedback-panel.fail{background:#fde8e8;border:1px solid var(--s1);}
+.fb-title{font-family:"Playfair Display",serif;font-size:18px;font-weight:700;margin-bottom:8px;}
+.feedback-panel.pass .fb-title{color:var(--s3);}
+.feedback-panel.fail .fb-title{color:var(--s1);}
+.fb-score{font-size:28px;font-weight:300;font-family:"Playfair Display",serif;margin-bottom:10px;}
+.fb-detail{font-size:13px;line-height:1.7;margin-bottom:14px;}
+.q-result{padding:6px 0;font-size:13px;display:flex;gap:8px;border-bottom:0.5px solid rgba(0,0,0,.06);}
+.q-result:last-child{border-bottom:none;}
+.q-result .icon{flex-shrink:0;font-size:14px;}
+.q-result .explanation{color:var(--warm-gray);font-size:12px;font-style:italic;margin-top:2px;}
+.unlock-btn{display:none;width:100%;margin-top:14px;padding:13px;border:none;border-radius:4px;background:var(--ink);color:#fff;font-size:13px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:.2s;}
+.unlock-btn:hover{opacity:.88;}
+.feedback-panel.pass .unlock-btn{display:block;}
+.retry-btn{display:none;width:100%;margin-top:10px;padding:11px;border:1px solid var(--s1);border-radius:4px;background:#fff;color:var(--s1);font-size:13px;font-weight:500;cursor:pointer;}
+.feedback-panel.fail .retry-btn{display:block;}
+
+/* METHOD BOX */
+.method-box{border:1px solid var(--s3);border-radius:4px;padding:17px 21px;background:#fff;margin-bottom:18px;}
+.m-label{font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--s3);font-weight:500;margin-bottom:11px;}
+.blank{display:inline-block;min-width:80px;border-bottom:1px dashed currentColor;color:var(--s3);}
+.plan-row{display:flex;gap:14px;align-items:flex-start;margin-bottom:9px;}
+.plan-letter{width:26px;height:26px;border-radius:50%;background:var(--s3);color:#fff;font-size:12px;font-weight:500;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;}
+.blank-line{display:block;width:100%;border-bottom:1px dashed var(--border);margin:7px 0;height:20px;}
+
+/* LANG BOX S2 */
+.lang-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.lang-col h4{font-size:10.5px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--warm-gray);margin-bottom:7px;}
+.lang-col ul{list-style:none;}
+.lang-col ul li{font-size:12.5px;padding:3px 0 3px 13px;position:relative;border-bottom:0.5px solid var(--border);line-height:1.5;}
+.lang-col ul li:last-child{border-bottom:none;}
+.lang-col ul li::before{content:"›";position:absolute;left:0;color:var(--s2);}
+
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px;}
+.col-box{border:0.5px solid var(--border);border-radius:4px;padding:13px 15px;background:#fff;}
+.col-box.red-top{border-top:3px solid var(--s1);}
+.col-box.blue-top{border-top:3px solid var(--s2);}
+.col-title{font-size:10.5px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;margin-bottom:8px;}
+.col-title.red{color:var(--s1);}
+.col-title.blue{color:var(--s2);}
+.arg-list{list-style:none;}
+.arg-list li{font-size:12.5px;padding:4px 0 4px 15px;position:relative;border-bottom:0.5px solid var(--border);line-height:1.5;}
+.arg-list li:last-child{border-bottom:none;}
+.arg-list.red li::before{content:"✗";position:absolute;left:0;color:var(--s1);font-size:10px;}
+.arg-list.blue li::before{content:"✓";position:absolute;left:0;color:var(--s2);font-size:10px;}
+.blank-line-sm{display:block;width:100%;border-bottom:1px dashed var(--border);margin:5px 0;height:18px;}
+
+/* FOOTER */
+.s-footer{margin-top:40px;border-top:0.5px solid var(--border);padding-top:16px;display:flex;justify-content:space-between;}
+.s-footer p,.footer-logo{font-size:11px;color:var(--warm-gray);font-family:"Playfair Display",serif;font-style:italic;}
+
+@media(max-width:640px){
+  .session-page{padding:24px 16px 50px;}
+  .stat-row{grid-template-columns:1fr 1fr;}
+  .two-col,.lang-cols{grid-template-columns:1fr;}
+  .drag-area{flex-direction:column;}
+}
+@media print{body{background:#fff;}body::before{display:none;}}
+</style>
+</head>
+<body>
+
+<!-- TOP NAV -->
+<nav class="top-nav">
+  <div class="nav-step unlocked active s1" id="nav1" onclick="goTo(1)">
+    <span class="nav-dot"></span>Session 1<span class="nav-dot"></span>
+  </div>
+  <div class="nav-step" id="nav2" onclick="goTo(2)">
+    <span class="lock-icon">🔒</span>Session 2
+  </div>
+  <div class="nav-step" id="nav3" onclick="goTo(3)">
+    <span class="lock-icon">🔒</span>Session 3
+  </div>
+  <div style="padding:0 14px;display:flex;align-items:center;">
+    <button onclick="resetProgress()" title="Reset all progress" style="background:none;border:0.5px solid #444;border-radius:3px;color:#666;font-size:10px;padding:4px 9px;cursor:pointer;letter-spacing:.08em;white-space:nowrap;">↺ Reset</button>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════════
+     SESSION 1
+════════════════════════════════════════════════ -->
+<div class="session-page s1-page visible" id="page1">
+  <header class="s-header s1">
+    <p class="eyebrow">Banned Books · Session 1 / 3</p>
+    <h1>What is <em>Book Banning?</em></h1>
+    <div class="seq-info">
+      <span class="seq-tag">Documentary reading</span>
+      <span class="seq-tag">Key figures &amp; concepts</span>
+      <span class="seq-tag">B2+ / C1</span>
+    </div>
+  </header>
+
+  <div class="section s1">
+    <p class="section-label">Warm-up — activating prior knowledge</p>
+    <div class="task-box">
+      <p class="task-label" style="color:#e8a09a;">Before reading — discuss with your team</p>
+      <ul>
+        <li>You have just analysed covers of five novels. What do <em>Brave New World</em>, <em>1984</em>, <em>The Handmaid's Tale</em>, <em>Fahrenheit 451</em> and <em>The Giver</em> have in common thematically?</li>
+        <li>What does it mean to "ban" a book? Is that different from simply not stocking it?</li>
+        <li>Can you think of any country — past or present — where books have been officially censored?</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="section s1">
+    <p class="section-label">Document 1 — Key figures (ALA, 2023)</p>
+    <div class="stat-row">
+      <div class="stat"><div class="stat-num">4,240</div><div class="stat-label">unique titles challenged or banned in US schools &amp; libraries (2021–2023)</div></div>
+      <div class="stat"><div class="stat-num">695</div><div class="stat-label">challenges recorded in 2023 alone — highest in 20 years</div></div>
+      <div class="stat"><div class="stat-num">92%</div><div class="stat-label">of 2023 challenges targeted school libraries or classrooms</div></div>
+      <div class="stat"><div class="stat-num">40+</div><div class="stat-label">US states have seen book removal attempts since 2021</div></div>
+    </div>
+    <p class="note">Source: American Library Association, <em>State of America's Libraries Report 2024</em> — paraphrased for educational use.</p>
+  </div>
+
+  <div class="section s1">
+    <p class="section-label">Document 2 — How does book banning work?</p>
+    <div class="doc-card">
+      <div class="doc-header">
+        <span class="doc-type t-red">Explainer</span>
+        <span class="doc-title">How does book banning work in the United States?</span>
+        <span class="doc-source">Adapted from ALA &amp; PEN America, 2023</span>
+      </div>
+      <div class="doc-body">
+        <p>In the United States, book banning typically begins not with the government but with individuals — often parents, community members, or organised advocacy groups. The process usually starts with a formal <strong>challenge</strong>: a written complaint submitted to a school board or library committee requesting that a specific title be removed or restricted.</p>
+        <p>If the challenge is upheld, the book may be <strong>removed from shelves</strong>, placed behind a counter (requiring parental consent), or pulled from reading lists. Some districts have removed dozens of titles at once following pressure campaigns coordinated across multiple states.</p>
+        <p>The most common reasons cited include: content deemed sexually explicit, depictions of violence, material considered "anti-family," and — increasingly since 2020 — content related to race, gender identity, and LGBTQ+ experiences.</p>
+        <div class="bquote red">"A challenge is an attempt to remove or restrict materials, based upon the objections of a person or group. A banning is the removal of those materials." — American Library Association</div>
+        <p>Critics argue that book banning conflicts with the First Amendment right to free speech. Supporters argue that parents have a legitimate right to decide what content is appropriate for their children in publicly funded institutions.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="section s1">
+    <p class="section-label">Document 3 — Most challenged books in US schools (2010–2023)</p>
+    <div class="doc-card">
+      <div class="doc-header">
+        <span class="doc-type t-gray">Data</span>
+        <span class="doc-title">Selection from the ALA's most challenged titles list</span>
+        <span class="doc-source">ALA Office for Intellectual Freedom</span>
+      </div>
+      <div class="doc-body">
+        <div class="table-wrap">
+          <table>
+            <tr><th>Title</th><th>Author</th><th>Primary reason(s) cited</th><th>In our sequence?</th></tr>
+            <tr><td><em>The Handmaid's Tale</em></td><td>Margaret Atwood</td><td>Sexually explicit content, religious themes, political viewpoint</td><td style="text-align:center;color:var(--s1);font-weight:500;">✓</td></tr>
+            <tr><td><em>1984</em></td><td>George Orwell</td><td>Pro-communist themes, sexually explicit passages</td><td style="text-align:center;color:var(--s1);font-weight:500;">✓</td></tr>
+            <tr><td><em>Brave New World</em></td><td>Aldous Huxley</td><td>Sexually explicit content, drug use, "negative activity"</td><td style="text-align:center;color:var(--s1);font-weight:500;">✓</td></tr>
+            <tr><td><em>Fahrenheit 451</em></td><td>Ray Bradbury</td><td>Profanity, book burning, anti-censorship message</td><td style="text-align:center;color:var(--s1);font-weight:500;">✓</td></tr>
+            <tr><td><em>The Giver</em></td><td>Lois Lowry</td><td>Violence, euthanasia themes, "infanticide"</td><td style="text-align:center;color:var(--s1);font-weight:500;">✓</td></tr>
+            <tr><td><em>The Kite Runner</em></td><td>Khaled Hosseini</td><td>Sexual violence, religious content</td><td style="text-align:center;color:var(--warm-gray);">—</td></tr>
+            <tr><td><em>The Bluest Eye</em></td><td>Toni Morrison</td><td>Sexually explicit content, race-related themes</td><td style="text-align:center;color:var(--warm-gray);">—</td></tr>
+          </table>
+        </div>
+        <p class="note">All five novels in our sequence appear on the ALA's most challenged list.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── QUIZ 1 ── -->
+  <div class="quiz-zone s1">
+    <div class="quiz-header">
+      <span class="quiz-badge">Quiz — Session 1</span>
+    </div>
+    <p class="quiz-sub" style="margin-bottom:18px;">Answer all questions. You need <strong>100%</strong> to unlock Session 2. You will see your results and explanations before retrying if needed.</p>
+
+    <!-- Q1 MCQ -->
+    <div class="q-block" id="s1q1">
+      <p class="q-num">Question 1 — Multiple choice</p>
+      <p class="q-text">According to Document 1, what percentage of book challenges in 2023 targeted school libraries or classrooms?</p>
+      <div class="mcq-options">
+        <label class="mcq-opt"><input type="radio" name="s1q1" value="a"> Around 70%</label>
+        <label class="mcq-opt"><input type="radio" name="s1q1" value="b"> Around 80%</label>
+        <label class="mcq-opt"><input type="radio" name="s1q1" value="c"> Around 92%</label>
+        <label class="mcq-opt"><input type="radio" name="s1q1" value="d"> Around 65%</label>
+      </div>
+    </div>
+
+    <!-- Q2 MCQ -->
+    <div class="q-block" id="s1q2">
+      <p class="q-num">Question 2 — Multiple choice</p>
+      <p class="q-text">What is the difference between a "challenge" and a "ban" according to the ALA definition in Document 2?</p>
+      <div class="mcq-options">
+        <label class="mcq-opt"><input type="radio" name="s1q2" value="a"> A challenge is illegal; a ban is a legal process.</label>
+        <label class="mcq-opt"><input type="radio" name="s1q2" value="b"> A challenge is an attempt to restrict; a ban is the actual removal.</label>
+        <label class="mcq-opt"><input type="radio" name="s1q2" value="c"> A challenge comes from the government; a ban comes from parents.</label>
+        <label class="mcq-opt"><input type="radio" name="s1q2" value="d"> A challenge is about one book; a ban targets multiple titles.</label>
+      </div>
+    </div>
+
+    <!-- Q3 TRUE/FALSE -->
+    <div class="q-block" id="s1q3">
+      <p class="q-num">Question 3 — True or False</p>
+      <p class="q-text">In the United States, book banning typically begins with the federal government issuing formal removal orders.</p>
+      <div class="tf-options">
+        <div class="tf-btn" data-q="s1q3" data-v="true" onclick="selectTF(this)">TRUE</div>
+        <div class="tf-btn" data-q="s1q3" data-v="false" onclick="selectTF(this)">FALSE</div>
+      </div>
+    </div>
+
+    <!-- Q4 MCQ -->
+    <div class="q-block" id="s1q4">
+      <p class="q-num">Question 4 — Multiple choice</p>
+      <p class="q-text">Which of the following is listed as a reason for challenging <em>Fahrenheit 451</em> — a novel that is itself about book burning?</p>
+      <div class="mcq-options">
+        <label class="mcq-opt"><input type="radio" name="s1q4" value="a"> Pro-communist themes</label>
+        <label class="mcq-opt"><input type="radio" name="s1q4" value="b"> Religious content</label>
+        <label class="mcq-opt"><input type="radio" name="s1q4" value="c"> Anti-censorship message</label>
+        <label class="mcq-opt"><input type="radio" name="s1q4" value="d"> Euthanasia themes</label>
+      </div>
+    </div>
+
+    <!-- Q5 DRAG DROP -->
+    <div class="q-block" id="s1q5">
+      <p class="q-num">Question 5 — Match the novel to its primary ban reason</p>
+      <p class="q-text">Drag each novel into the correct column.</p>
+      <div class="drag-area">
+        <div class="drag-column">
+          <p class="drag-col-title">Challenged for political / ideological reasons</p>
+          <div class="drop-zone" id="drop-s1-political" ondragover="allowDrop(event)" ondrop="dropItem(event,'drop-s1-political')" ondragenter="this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')"></div>
+        </div>
+        <div class="drag-column">
+          <p class="drag-col-title">Challenged for content / age-appropriateness</p>
+          <div class="drop-zone" id="drop-s1-content" ondragover="allowDrop(event)" ondrop="dropItem(event,'drop-s1-content')" ondragenter="this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')"></div>
+        </div>
+      </div>
+      <div class="drag-bank" id="bank-s1">
+        <div class="drag-item" draggable="true" id="di-1984" ondragstart="dragStart(event)">1984 — "pro-communist themes"</div>
+        <div class="drag-item" draggable="true" id="di-hmt" ondragstart="dragStart(event)">The Handmaid's Tale — "political viewpoint"</div>
+        <div class="drag-item" draggable="true" id="di-bnw" ondragstart="dragStart(event)">Brave New World — "drug use, negative activity"</div>
+        <div class="drag-item" draggable="true" id="di-f451" ondragstart="dragStart(event)">Fahrenheit 451 — "profanity, book burning"</div>
+        <div class="drag-item" draggable="true" id="di-giver" ondragstart="dragStart(event)">The Giver — "euthanasia, infanticide"</div>
+      </div>
+    </div>
+
+    <!-- Q6 TRUE/FALSE -->
+    <div class="q-block" id="s1q6">
+      <p class="q-num">Question 6 — True or False</p>
+      <p class="q-text">The number of book challenges in 2023 was the highest recorded in the past 20 years.</p>
+      <div class="tf-options">
+        <div class="tf-btn" data-q="s1q6" data-v="true" onclick="selectTF(this)">TRUE</div>
+        <div class="tf-btn" data-q="s1q6" data-v="false" onclick="selectTF(this)">FALSE</div>
+      </div>
+    </div>
+
+    <button class="quiz-submit" onclick="submitQuiz(1)">Check my answers</button>
+    <div class="feedback-panel" id="feedback1">
+      <p class="fb-title"></p>
+      <p class="fb-score"></p>
+      <div class="fb-detail"></div>
+      <button class="unlock-btn" onclick="goTo(2)">Unlock Session 2 →</button>
+      <button class="retry-btn" onclick="retryQuiz(1)">Try again ↺</button>
+    </div>
+  </div>
+
+  <footer class="s-footer s1"><p>LLCER AMC · Terminale · Banned Books · Session 1/3</p><p class="footer-logo">What is Book Banning?</p></footer>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════
+     SESSION 2
+════════════════════════════════════════════════ -->
+<div class="session-page s2-page" id="page2">
+  <header class="s-header s2">
+    <p class="eyebrow">Banned Books · Session 2 / 3</p>
+    <h1><em>Voices</em> For and Against</h1>
+    <div class="seq-info">
+      <span class="seq-tag">Conflicting viewpoints</span>
+      <span class="seq-tag">Argument identification</span>
+      <span class="seq-tag">B2+ / C1</span>
+    </div>
+  </header>
+
+  <div class="section s2">
+    <p class="section-label">Warm-up — from the previous session</p>
+    <div class="task-box">
+      <p class="task-label" style="color:var(--accent-light,#9fc3e8);">Quick recall — team discussion</p>
+      <ul>
+        <li>In one sentence: what is the difference between a challenge and a ban?</li>
+        <li>Who typically initiates a book challenge in the US? Where does the legal authority actually lie?</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="section s2">
+    <p class="section-label">Document 1 — A parent's formal complaint</p>
+    <div class="doc-card">
+      <div class="doc-header">
+        <span class="doc-type t-red">Against access</span>
+        <span class="doc-title">Letter to a school board, Texas, 2022</span>
+        <span class="doc-source">Reconstructed from public records</span>
+      </div>
+      <div class="doc-body">
+        <p>I am writing to formally request the removal of <em>The Handmaid's Tale</em> from the 11th-grade reading list. As a parent of two children enrolled in this district, I am deeply concerned about the appropriateness of this text for minors.</p>
+        <div class="bquote red">The novel contains graphic depictions of sexual violence and reproductive coercion that I do not believe belong in a publicly funded school environment. My daughter came home disturbed by a passage she was assigned to read aloud in class.</div>
+        <p>I understand the stated aim is to teach critical thinking. However, I believe these goals can be achieved using texts that do not expose children to such disturbing content. I am not asking to ban this book from existence. I am asking that publicly funded schools exercise responsible judgment about what they ask children to engage with.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="section s2">
+    <p class="section-label">Document 2 — A school librarian's response</p>
+    <div class="doc-card">
+      <div class="doc-header">
+        <span class="doc-type t-blue">For access</span>
+        <span class="doc-title">Open letter from a school librarian, Missouri, 2023</span>
+        <span class="doc-source">Adapted from PEN America testimonies, 2023</span>
+      </div>
+      <div class="doc-body">
+        <p>In the past two years, I have watched colleagues box up books they have spent years carefully selecting. I have been told by an administrator that it is "easier" to pull a book than to defend it.</p>
+        <div class="bquote blue">Books like <em>1984</em> and <em>Brave New World</em> are not dangerous because they contain difficult ideas. They are valuable precisely because they do. A student who reads Orwell learns to question authority. A student who reads Huxley begins to ask what a society gives up when it pursues comfort above all else.</div>
+        <p>When we remove these books, we are not protecting children. We are limiting their ability to think. And we are sending them a message: some questions are too dangerous to ask.</p>
+        <p>I have been a school librarian for nineteen years. I have never once seen a student harmed by a book. I have seen many students saved by one.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="section s2">
+    <p class="section-label">Document 3 — An author's statement</p>
+    <div class="doc-card">
+      <div class="doc-header">
+        <span class="doc-type t-amber">Author</span>
+        <span class="doc-title">Ray Bradbury on the banning of <em>Fahrenheit 451</em></span>
+        <span class="doc-source">Adapted from interviews &amp; introductions, 1979–2007</span>
+      </div>
+      <div class="doc-body">
+        <p>There is a bitter irony in the fact that <em>Fahrenheit 451</em> — a novel about the burning of books — has itself been the target of censorship attempts.</p>
+        <div class="bquote" style="border-left-color:#c45a10;">There is more than one way to burn a book. And the world is full of people running about with lit matches. Every minority feels it has the will, the right, the duty to douse the kerosene, light the fuse.</div>
+        <p>Bradbury argued that the real danger of censorship does not come from governments alone, but from the accumulation of small, well-intentioned acts of removal — each justified, each seemingly reasonable — until nothing challenging remains. He saw this as a form of "soft censorship" more insidious than outright banning, precisely because it is harder to resist.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="section s2">
+    <p class="section-label">Note-taking — argument table</p>
+    <div class="two-col">
+      <div class="col-box red-top">
+        <p class="col-title red">Arguments for restricting access</p>
+        <ul class="arg-list red">
+          <li>Age-appropriateness of content</li>
+          <li>Parental rights in publicly funded schools</li>
+          <li><span class="blank-line-sm"></span></li>
+          <li><span class="blank-line-sm"></span></li>
+        </ul>
+      </div>
+      <div class="col-box blue-top">
+        <p class="col-title blue">Arguments for keeping access</p>
+        <ul class="arg-list blue">
+          <li>Critical thinking requires difficult material</li>
+          <li>Removal limits students' ability to think</li>
+          <li><span class="blank-line-sm"></span></li>
+          <li><span class="blank-line-sm"></span></li>
+        </ul>
+      </div>
+    </div>
+    <p class="note">Keep this table — you will use it to prepare your role in the final debate (Session 4).</p>
+  </div>
+
+  <div class="section s2">
+    <p class="section-label">Language support — presenting opposing views</p>
+    <div class="method-box" style="border-color:var(--s2);">
+      <p class="m-label" style="color:var(--s2);">Useful phrases for articulating conflicting viewpoints at B2+/C1</p>
+      <div class="lang-cols">
+        <div class="lang-col">
+          <h4>Presenting views</h4>
+          <ul>
+            <li>While [Doc 1] argues that…, [Doc 2] contends that…</li>
+            <li>Both sources agree that… yet they differ on…</li>
+            <li>[Author] goes further, suggesting that…</li>
+          </ul>
+        </div>
+        <div class="lang-col">
+          <h4>Confronting views</h4>
+          <ul>
+            <li>This view is challenged / nuanced by…</li>
+            <li>Underlying this debate is a tension between… and…</li>
+            <li>The question is not whether… but whether…</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── QUIZ 2 ── -->
+  <div class="quiz-zone s2">
+    <div class="quiz-header">
+      <span class="quiz-badge">Quiz — Session 2</span>
+    </div>
+    <p class="quiz-sub" style="margin-bottom:18px;">Answer all questions. You need <strong>100%</strong> to unlock Session 3.</p>
+
+    <!-- Q1 MCQ -->
+    <div class="q-block">
+      <p class="q-num">Question 1 — Multiple choice</p>
+      <p class="q-text">The parent in Document 1 makes a concession. Which sentence best captures it?</p>
+      <div class="mcq-options">
+        <label class="mcq-opt"><input type="radio" name="s2q1" value="a"> She admits that schools have no duty of care towards students.</label>
+        <label class="mcq-opt"><input type="radio" name="s2q1" value="b"> She acknowledges the goal of critical thinking but argues it can be achieved differently.</label>
+        <label class="mcq-opt"><input type="radio" name="s2q1" value="c"> She agrees that The Handmaid's Tale is an important literary work.</label>
+        <label class="mcq-opt"><input type="radio" name="s2q1" value="d"> She concedes that banning books is a form of censorship.</label>
+      </div>
+    </div>
+
+    <!-- Q2 TRUE/FALSE -->
+    <div class="q-block">
+      <p class="q-num">Question 2 — True or False</p>
+      <p class="q-text">The school librarian in Document 2 argues that removing books protects students from harm.</p>
+      <div class="tf-options">
+        <div class="tf-btn" data-q="s2q2" data-v="true" onclick="selectTF(this)">TRUE</div>
+        <div class="tf-btn" data-q="s2q2" data-v="false" onclick="selectTF(this)">FALSE</div>
+      </div>
+    </div>
+
+    <!-- Q3 MCQ -->
+    <div class="q-block">
+      <p class="q-num">Question 3 — Multiple choice</p>
+      <p class="q-text">What does Bradbury mean by "soft censorship" in Document 3?</p>
+      <div class="mcq-options">
+        <label class="mcq-opt"><input type="radio" name="s2q3" value="a"> Government-ordered censorship that uses gentle language.</label>
+        <label class="mcq-opt"><input type="radio" name="s2q3" value="b"> The gradual removal of challenging content through many small, seemingly reasonable acts.</label>
+        <label class="mcq-opt"><input type="radio" name="s2q3" value="c"> Censorship that only targets books deemed inappropriate for children.</label>
+        <label class="mcq-opt"><input type="radio" name="s2q3" value="d"> The practice of replacing banned books with approved alternatives.</label>
+      </div>
+    </div>
+
+    <!-- Q4 DRAG DROP -->
+    <div class="q-block">
+      <p class="q-num">Question 4 — Match each argument to its source</p>
+      <p class="q-text">Drag each argument to the correct speaker.</p>
+      <div class="drag-area">
+        <div class="drag-column">
+          <p class="drag-col-title">The parent (Doc 1)</p>
+          <div class="drop-zone" id="drop-s2-parent" ondragover="allowDrop(event)" ondrop="dropItem(event,'drop-s2-parent')" ondragenter="this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')"></div>
+        </div>
+        <div class="drag-column">
+          <p class="drag-col-title">The librarian (Doc 2)</p>
+          <div class="drop-zone" id="drop-s2-librarian" ondragover="allowDrop(event)" ondrop="dropItem(event,'drop-s2-librarian')" ondragenter="this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')"></div>
+        </div>
+        <div class="drag-column">
+          <p class="drag-col-title">Bradbury (Doc 3)</p>
+          <div class="drop-zone" id="drop-s2-bradbury" ondragover="allowDrop(event)" ondrop="dropItem(event,'drop-s2-bradbury')" ondragenter="this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')"></div>
+        </div>
+      </div>
+      <div class="drag-bank" id="bank-s2">
+        <div class="drag-item" draggable="true" id="s2di-a" ondragstart="dragStart(event)">"I have never seen a student harmed by a book."</div>
+        <div class="drag-item" draggable="true" id="s2di-b" ondragstart="dragStart(event)">"Taxpayer-funded schools must exercise responsible judgment."</div>
+        <div class="drag-item" draggable="true" id="s2di-c" ondragstart="dragStart(event)">"The world is full of people running about with lit matches."</div>
+        <div class="drag-item" draggable="true" id="s2di-d" ondragstart="dragStart(event)">"Some questions are too dangerous to ask — that is the message removal sends."</div>
+        <div class="drag-item" draggable="true" id="s2di-e" ondragstart="dragStart(event)">"My daughter came home disturbed by a passage."</div>
+      </div>
+    </div>
+
+    <!-- Q5 MCQ -->
+    <div class="q-block">
+      <p class="q-num">Question 5 — Multiple choice</p>
+      <p class="q-text">Both the parent and the librarian claim to be acting in the interests of students. What is the fundamental difference between their positions?</p>
+      <div class="mcq-options">
+        <label class="mcq-opt"><input type="radio" name="s2q5" value="a"> The parent focuses on emotional safety; the librarian focuses on intellectual freedom.</label>
+        <label class="mcq-opt"><input type="radio" name="s2q5" value="b"> The parent wants all books banned; the librarian wants no books in schools.</label>
+        <label class="mcq-opt"><input type="radio" name="s2q5" value="c"> The parent cites the First Amendment; the librarian argues from religious values.</label>
+        <label class="mcq-opt"><input type="radio" name="s2q5" value="d"> The parent represents a political party; the librarian represents a union.</label>
+      </div>
+    </div>
+
+    <!-- Q6 TRUE/FALSE -->
+    <div class="q-block">
+      <p class="q-num">Question 6 — True or False</p>
+      <p class="q-text">Bradbury sees the banning of his own novel as consistent with his book's themes, since it proves society needs protection from dangerous ideas.</p>
+      <div class="tf-options">
+        <div class="tf-btn" data-q="s2q6" data-v="true" onclick="selectTF(this)">TRUE</div>
+        <div class="tf-btn" data-q="s2q6" data-v="false" onclick="selectTF(this)">FALSE</div>
+      </div>
+    </div>
+
+    <button class="quiz-submit" onclick="submitQuiz(2)">Check my answers</button>
+    <div class="feedback-panel" id="feedback2">
+      <p class="fb-title"></p>
+      <p class="fb-score"></p>
+      <div class="fb-detail"></div>
+      <button class="unlock-btn" onclick="goTo(3)">Unlock Session 3 →</button>
+      <button class="retry-btn" onclick="retryQuiz(2)">Try again ↺</button>
+    </div>
+  </div>
+
+  <footer class="s-footer s2"><p>LLCER AMC · Terminale · Banned Books · Session 2/3</p><p class="footer-logo">Voices For and Against</p></footer>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════
+     SESSION 3
+════════════════════════════════════════════════ -->
+<div class="session-page s3-page" id="page3">
+  <header class="s-header s3">
+    <p class="eyebrow">Banned Books · Session 3 / 3</p>
+    <h1>The Legal and <em>Moral Framework</em></h1>
+    <div class="seq-info">
+      <span class="seq-tag">Legal &amp; editorial texts</span>
+      <span class="seq-tag">Written synthesis method</span>
+      <span class="seq-tag">B2+ / C1</span>
+    </div>
+  </header>
+
+  <div class="section s3">
+    <p class="section-label">Warm-up — from the previous session</p>
+    <div class="task-box">
+      <p class="task-label" style="color:#90c090;">Quick recall — team</p>
+      <ul>
+        <li>In one sentence each: core argument of the parent / the librarian / Bradbury.</li>
+        <li>Where does the legal authority to ban books lie in the US? Make a prediction before reading.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="section s3">
+    <p class="section-label">Document 1 — The First Amendment (1791) &amp; Board of Education v. Pico (1982)</p>
+    <div class="doc-card">
+      <div class="doc-header">
+        <span class="doc-type t-green">Legal text</span>
+        <span class="doc-title">First Amendment — excerpt &amp; Supreme Court ruling</span>
+        <span class="doc-source">US Constitution &amp; Supreme Court, 1982</span>
+      </div>
+      <div class="doc-body">
+        <div class="highlight-box">"Congress shall make no law… abridging the freedom of speech, or of the press."</div>
+        <p>The First Amendment prohibits the <em>federal government</em> from restricting speech or press. However, it does not directly prevent school boards — which are local governmental bodies — from making decisions about curriculum and library content.</p>
+        <p>The Supreme Court addressed this in <em>Board of Education v. Pico</em> (1982): school boards may not remove books simply because they disagree with the ideas. However, boards <em>can</em> remove books on grounds of educational suitability or age-appropriateness. This legal grey area has allowed book removal campaigns to continue, since challengers can frame their objections in terms of suitability rather than ideology.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="section s3">
+    <p class="section-label">Document 2 — ALA Library Bill of Rights (excerpts)</p>
+    <div class="doc-card">
+      <div class="doc-header">
+        <span class="doc-type t-green">Policy document</span>
+        <span class="doc-title">American Library Association — Library Bill of Rights</span>
+        <span class="doc-source">ALA, adopted 1939, amended 2019</span>
+      </div>
+      <div class="doc-body">
+        <div class="bquote green">Books and other library resources should be provided for the interest, information, and enlightenment of all people of the community the library serves. Materials should not be excluded because of the origin, background, or views of those contributing to their creation.</div>
+        <div class="bquote green">Libraries should challenge censorship in the fulfilment of their responsibility to provide information and enlightenment.</div>
+        <p>The ALA argues that the freedom to read is inseparable from the freedom to think, and that restricting access to ideas — even uncomfortable ones — fundamentally undermines democratic participation.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="section s3">
+    <p class="section-label">Document 3 — Editorial</p>
+    <div class="doc-card">
+      <div class="doc-header">
+        <span class="doc-type t-amber">Editorial</span>
+        <span class="doc-title">Book banning is back — and it's different this time</span>
+        <span class="doc-source">Adapted from <em>The Atlantic</em>, 2022</span>
+      </div>
+      <div class="doc-body">
+        <p>What distinguishes the current wave of book challenges is not the books themselves but the <strong>organisation</strong>. Groups have coordinated challenges across dozens of school districts simultaneously, using template letters and shared lists. What once required a concerned parent and a school board meeting now requires a spreadsheet and a social media strategy.</p>
+        <p>This coordination has had a <strong>chilling effect</strong> beyond the books actually removed. Librarians report self-censoring their purchases. Teachers avoid assigning anything that might generate a complaint. The result is a curriculum quietly hollowed out — not by government mandate, but by accumulated social pressure.</p>
+        <div class="bquote" style="border-left-color:#c45a10;">The most effective censorship is the kind you never have to enforce, because people have already learned to avoid the danger zone.</div>
+        <p>Supporters reject the term "censorship" entirely: removing a book from a school library does not prevent anyone from reading it — it simply means public institutions are not obliged to stock every title.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="section s3">
+    <p class="section-label">Synthesis method — building your thematic outline</p>
+    <div class="method-box">
+      <p class="m-label">Reminder — the thematic synthesis plan (B2+ / C1)</p>
+      <p style="font-size:13px;color:var(--warm-gray);margin-bottom:14px;">A strong synthesis organises ideas into thematic axes that cut across several documents — it does not summarise documents one by one.</p>
+      <div class="plan-row">
+        <div class="plan-letter">I</div>
+        <div class="plan-content">
+          <p style="font-size:13.5px;font-weight:500;">Axis 1 — <span class="blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></p>
+          <p style="font-size:13px;color:var(--warm-gray);">Docs used: <span class="blank" style="min-width:40px;">&nbsp;&nbsp;&nbsp;</span> &nbsp; Core idea: <span class="blank" style="min-width:160px;">&nbsp;&nbsp;&nbsp;</span></p>
+        </div>
+      </div>
+      <div class="plan-row" style="margin-top:10px;">
+        <div class="plan-letter">II</div>
+        <div class="plan-content">
+          <p style="font-size:13.5px;font-weight:500;">Axis 2 — <span class="blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></p>
+          <p style="font-size:13px;color:var(--warm-gray);">Docs used: <span class="blank" style="min-width:40px;">&nbsp;&nbsp;&nbsp;</span> &nbsp; Core idea: <span class="blank" style="min-width:160px;">&nbsp;&nbsp;&nbsp;</span></p>
+        </div>
+      </div>
+      <div style="margin-top:14px;">
+        <p style="font-size:13px;font-weight:500;margin-bottom:8px;">Draft your introduction (max 80 words — aim for a real question, not a restatement):</p>
+        <span class="blank-line"></span><span class="blank-line"></span><span class="blank-line"></span><span class="blank-line"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── QUIZ 3 ── -->
+  <div class="quiz-zone s3">
+    <div class="quiz-header">
+      <span class="quiz-badge">Quiz — Session 3</span>
+    </div>
+    <p class="quiz-sub" style="margin-bottom:18px;">Answer all questions. Score <strong>100%</strong> to complete the learning path and unlock the debate session.</p>
+
+    <!-- Q1 MCQ -->
+    <div class="q-block">
+      <p class="q-num">Question 1 — Multiple choice</p>
+      <p class="q-text">What did the Supreme Court ruling in <em>Board of Education v. Pico</em> (1982) establish?</p>
+      <div class="mcq-options">
+        <label class="mcq-opt"><input type="radio" name="s3q1" value="a"> School boards may remove any book they find inappropriate, with no legal restrictions.</label>
+        <label class="mcq-opt"><input type="radio" name="s3q1" value="b"> School boards may not remove books solely because they disagree with the ideas, but may remove on suitability grounds.</label>
+        <label class="mcq-opt"><input type="radio" name="s3q1" value="c"> The federal government has final authority over school library content.</label>
+        <label class="mcq-opt"><input type="radio" name="s3q1" value="d"> Students have a constitutional right to access any book in a school library.</label>
+      </div>
+    </div>
+
+    <!-- Q2 TRUE/FALSE -->
+    <div class="q-block">
+      <p class="q-num">Question 2 — True or False</p>
+      <p class="q-text">The ALA Library Bill of Rights is a federal law that prevents school boards from removing books.</p>
+      <div class="tf-options">
+        <div class="tf-btn" data-q="s3q2" data-v="true" onclick="selectTF(this)">TRUE</div>
+        <div class="tf-btn" data-q="s3q2" data-v="false" onclick="selectTF(this)">FALSE</div>
+      </div>
+    </div>
+
+    <!-- Q3 MCQ -->
+    <div class="q-block">
+      <p class="q-num">Question 3 — Multiple choice</p>
+      <p class="q-text">According to Document 3 (The Atlantic), what makes the current wave of book banning different from previous decades?</p>
+      <div class="mcq-options">
+        <label class="mcq-opt"><input type="radio" name="s3q3" value="a"> The books being targeted are more extreme than before.</label>
+        <label class="mcq-opt"><input type="radio" name="s3q3" value="b"> The federal government is now directly involved in removal decisions.</label>
+        <label class="mcq-opt"><input type="radio" name="s3q3" value="c"> Challenges are now coordinated across many districts simultaneously using organised campaigns.</label>
+        <label class="mcq-opt"><input type="radio" name="s3q3" value="d"> School boards are now legally required to consider parental complaints.</label>
+      </div>
+    </div>
+
+    <!-- Q4 MCQ -->
+    <div class="q-block">
+      <p class="q-num">Question 4 — Multiple choice</p>
+      <p class="q-text">What is the "chilling effect" described in Document 3?</p>
+      <div class="mcq-options">
+        <label class="mcq-opt"><input type="radio" name="s3q4" value="a"> The drop in temperature in school libraries after air conditioning was installed.</label>
+        <label class="mcq-opt"><input type="radio" name="s3q4" value="b"> The way removal campaigns discourage librarians and teachers from choosing challenging material — even without a formal ban.</label>
+        <label class="mcq-opt"><input type="radio" name="s3q4" value="c"> The hostile reaction of students to books assigned without their consent.</label>
+        <label class="mcq-opt"><input type="radio" name="s3q4" value="d"> The legal penalty for libraries that fail to comply with removal orders.</label>
+      </div>
+    </div>
+
+    <!-- Q5 DRAG DROP -->
+    <div class="q-block">
+      <p class="q-num">Question 5 — Match the concept to its source</p>
+      <p class="q-text">Drag each concept into the correct column.</p>
+      <div class="drag-area">
+        <div class="drag-column">
+          <p class="drag-col-title">Comes from a legal source</p>
+          <div class="drop-zone" id="drop-s3-legal" ondragover="allowDrop(event)" ondrop="dropItem(event,'drop-s3-legal')" ondragenter="this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')"></div>
+        </div>
+        <div class="drag-column">
+          <p class="drag-col-title">Comes from a policy / advocacy source</p>
+          <div class="drop-zone" id="drop-s3-policy" ondragover="allowDrop(event)" ondrop="dropItem(event,'drop-s3-policy')" ondragenter="this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')"></div>
+        </div>
+        <div class="drag-column">
+          <p class="drag-col-title">Comes from a journalistic / editorial source</p>
+          <div class="drop-zone" id="drop-s3-press" ondragover="allowDrop(event)" ondrop="dropItem(event,'drop-s3-press')" ondragenter="this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')"></div>
+        </div>
+      </div>
+      <div class="drag-bank" id="bank-s3">
+        <div class="drag-item" draggable="true" id="s3di-a" ondragstart="dragStart(event)">Board of Education v. Pico ruling (1982)</div>
+        <div class="drag-item" draggable="true" id="s3di-b" ondragstart="dragStart(event)">"chilling effect" on library purchasing</div>
+        <div class="drag-item" draggable="true" id="s3di-c" ondragstart="dragStart(event)">ALA Library Bill of Rights</div>
+        <div class="drag-item" draggable="true" id="s3di-d" ondragstart="dragStart(event)">First Amendment — freedom of speech</div>
+        <div class="drag-item" draggable="true" id="s3di-e" ondragstart="dragStart(event)">coordinated campaigns across school districts</div>
+        <div class="drag-item" draggable="true" id="s3di-f" ondragstart="dragStart(event)">"freedom to read = freedom to think"</div>
+      </div>
+    </div>
+
+    <!-- Q6 TRUE/FALSE -->
+    <div class="q-block">
+      <p class="q-num">Question 6 — True or False</p>
+      <p class="q-text">Supporters of book removal campaigns fully accept the label "censorship" for what they are doing.</p>
+      <div class="tf-options">
+        <div class="tf-btn" data-q="s3q6" data-v="true" onclick="selectTF(this)">TRUE</div>
+        <div class="tf-btn" data-q="s3q6" data-v="false" onclick="selectTF(this)">FALSE</div>
+      </div>
+    </div>
+
+    <button class="quiz-submit" onclick="submitQuiz(3)">Check my answers</button>
+    <div class="feedback-panel" id="feedback3">
+      <p class="fb-title"></p>
+      <p class="fb-score"></p>
+      <div class="fb-detail"></div>
+      <button class="unlock-btn" onclick="showComplete()">You're ready for the debate! →</button>
+      <button class="retry-btn" onclick="retryQuiz(3)">Try again ↺</button>
+    </div>
+  </div>
+
+  <!-- COMPLETION -->
+  <div id="completion-banner" style="display:none;margin-top:28px;background:var(--ink);border-radius:4px;padding:28px 32px;text-align:center;">
+    <p style="font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#90c090;margin-bottom:10px;">Learning path complete</p>
+    <p style="font-family:'Playfair Display',serif;font-size:24px;color:#fff;margin-bottom:10px;">Ready for the <em>Roundtable Debate</em></p>
+    <p style="font-size:13px;color:#c8c0b8;line-height:1.7;">You have completed all three sessions. You can now access Session 4 — the debate — with a solid understanding of the legal, moral, and human dimensions of book banning in America.</p>
+  </div>
+
+  <footer class="s-footer s3"><p>LLCER AMC · Terminale · Banned Books · Session 3/3</p><p class="footer-logo">The Legal and Moral Framework</p></footer>
+</div>
+
+
+<script>
+// ── ANSWER KEYS ──────────────────────────────────────────────
+const ANSWERS = {
+  // Session 1
+  s1q1: {type:'mcq', correct:'c', explanation:'Document 1 states that 92% of 2023 challenges targeted school libraries or classrooms.'},
+  s1q2: {type:'mcq', correct:'b', explanation:'The ALA defines a challenge as an attempt to restrict, and a ban as the actual removal of materials.'},
+  s1q3: {type:'tf',  correct:'false', explanation:'In the US, book banning typically begins with individuals — parents or community groups — not the federal government.'},
+  s1q4: {type:'mcq', correct:'c', explanation:'Fahrenheit 451 was challenged for its anti-censorship message — a bitter irony given the novel\'s subject.'},
+  s1q5: {type:'drag',
+    zones: {
+      'drop-s1-political': ['di-1984','di-hmt'],
+      'drop-s1-content':   ['di-bnw','di-f451','di-giver']
+    },
+    explanation:'1984 ("pro-communist") and The Handmaid\'s Tale ("political viewpoint") were challenged for ideological reasons. The other three were challenged primarily for content/age reasons.'
+  },
+  s1q6: {type:'tf', correct:'true', explanation:'Document 1 states that 695 challenges in 2023 was the highest in 20 years.'},
+  // Session 2
+  s2q1: {type:'mcq', correct:'b', explanation:'The parent says "I understand the stated aim is to teach critical thinking" — a concession — but argues it can be achieved differently.'},
+  s2q2: {type:'tf',  correct:'false', explanation:'The librarian argues the opposite: "When we remove these books, we are not protecting children. We are limiting their ability to think."'},
+  s2q3: {type:'mcq', correct:'b', explanation:'Bradbury describes censorship as an accumulation of small, well-intentioned acts of removal that cumulatively eliminate all challenging content.'},
+  s2q4: {type:'drag',
+    zones: {
+      'drop-s2-parent':    ['s2di-b','s2di-e'],
+      'drop-s2-librarian': ['s2di-a','s2di-d'],
+      'drop-s2-bradbury':  ['s2di-c']
+    },
+    explanation:'The parent speaks of taxpayer-funded schools and her daughter\'s distress. The librarian speaks of never seeing a student harmed and the message removal sends. Bradbury uses the "lit matches" metaphor.'
+  },
+  s2q5: {type:'mcq', correct:'a', explanation:'The parent defines protecting students as shielding them from disturbing content (emotional safety). The librarian defines it as giving them access to ideas that build critical thinking (intellectual freedom).'},
+  s2q6: {type:'tf',  correct:'false', explanation:'Bradbury sees the banning of his own novel as deeply ironic — it proves the very point his book makes about censorship\'s absurdity and danger.'},
+  // Session 3
+  s3q1: {type:'mcq', correct:'b', explanation:'Pico established that boards cannot remove books purely for disagreeing with ideas, but the grey area around "suitability" still gives them significant latitude.'},
+  s3q2: {type:'tf',  correct:'false', explanation:'The ALA Library Bill of Rights is a policy document, not a law. It carries moral authority within the profession but has no legal enforcement power.'},
+  s3q3: {type:'mcq', correct:'c', explanation:'The Atlantic editorial highlights the organised, coordinated nature of current campaigns — template letters, shared lists, simultaneous pressure across many districts.'},
+  s3q4: {type:'mcq', correct:'b', explanation:'The chilling effect refers to self-censorship by librarians and teachers who anticipate complaints and avoid challenging material — without any formal ban being needed.'},
+  s3q5: {type:'drag',
+    zones: {
+      'drop-s3-legal':   ['s3di-a','s3di-d'],
+      'drop-s3-policy':  ['s3di-c','s3di-f'],
+      'drop-s3-press':   ['s3di-b','s3di-e']
+    },
+    explanation:'Legal sources: First Amendment and the Pico ruling. Policy/advocacy: ALA Bill of Rights and its "freedom to read" principle. Journalistic/editorial: the chilling effect and coordinated campaigns described in The Atlantic.'
+  },
+  s3q6: {type:'tf', correct:'false', explanation:'Document 3 notes that supporters "reject the term \'censorship\' entirely" — they prefer to frame it as exercising democratic accountability over publicly funded institutions.'}
+};
+
+// ── STATE + localStorage ─────────────────────────────────────
+const STORAGE_KEY = 'bannedBooks_progress';
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    return saved ? JSON.parse(saved) : {unlocked:{1:true,2:false,3:false}, completed:{}};
+  } catch(e) { return {unlocked:{1:true,2:false,3:false}, completed:{}}; }
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+const state = loadState();
+// ensure session 1 always accessible
+state.unlocked[1] = true;
+
+let dragSource = null;
+
+// ── INIT ON LOAD ─────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', function() {
+  // restore unlock state in nav
+  [2,3].forEach(n => {
+    if (state.unlocked[n]) {
+      const nav = document.getElementById('nav'+n);
+      nav.classList.add('unlocked');
+      const lock = nav.querySelector('.lock-icon');
+      if (lock) lock.textContent = '';
+    }
+  });
+
+  // restore completion banner if session 3 done
+  if (state.completed[3]) {
+    document.getElementById('completion-banner').style.display = 'block';
+  }
+
+  // go to last active session
+  const lastSession = state.lastSession || 1;
+  if (state.unlocked[lastSession]) {
+    _goTo(lastSession, false);
+  }
+});
+
+// ── NAVIGATION ───────────────────────────────────────────────
+function goTo(n) {
+  if (!state.unlocked[n]) return;
+  state.lastSession = n;
+  saveState();
+  _goTo(n, true);
+}
+
+function _goTo(n, scroll) {
+  document.querySelectorAll('.session-page').forEach(p => p.classList.remove('visible'));
+  document.getElementById('page'+n).classList.add('visible');
+  document.querySelectorAll('.nav-step').forEach(s => s.classList.remove('active'));
+  const nav = document.getElementById('nav'+n);
+  nav.classList.add('active','s'+n);
+  if (scroll) window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function unlockSession(n) {
+  state.unlocked[n] = true;
+  saveState();
+  const nav = document.getElementById('nav'+n);
+  nav.classList.add('unlocked');
+  nav.querySelector('.lock-icon') && (nav.querySelector('.lock-icon').textContent = '');
+}
+
+// ── DRAG & DROP ──────────────────────────────────────────────
+function dragStart(e) {
+  dragSource = e.target;
+  e.dataTransfer.setData('text/plain', e.target.id);
+}
+function allowDrop(e) { e.preventDefault(); }
+function dropItem(e, zoneId) {
+  e.preventDefault();
+  const zone = document.getElementById(zoneId);
+  zone.classList.remove('drag-over');
+  const id = e.dataTransfer.getData('text/plain');
+  const el = document.getElementById(id);
+  if (el) zone.appendChild(el);
+}
+
+// ── TF SELECT ────────────────────────────────────────────────
+function selectTF(btn) {
+  const q = btn.dataset.q;
+  document.querySelectorAll('[data-q="'+q+'"]').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+
+// ── QUIZ SUBMISSION ──────────────────────────────────────────
+function submitQuiz(session) {
+  const prefix = 's'+session;
+  const qKeys = Object.keys(ANSWERS).filter(k => k.startsWith(prefix+'q'));
+  let score = 0;
+  const results = [];
+
+  qKeys.forEach(qk => {
+    const ans = ANSWERS[qk];
+    let correct = false;
+
+    if (ans.type === 'mcq') {
+      const sel = document.querySelector('input[name="'+qk+'"]:checked');
+      correct = sel && sel.value === ans.correct;
+      results.push({q:qk, correct, explanation:ans.explanation,
+        userAns: sel ? sel.closest('.mcq-opt').textContent.trim() : '(no answer)',
+        correctAns: document.querySelector('input[name="'+qk+'"][value="'+ans.correct+'"]')?.closest('.mcq-opt')?.textContent.trim() || ''});
+    }
+    else if (ans.type === 'tf') {
+      const sel = document.querySelector('[data-q="'+qk+'"].selected');
+      correct = sel && sel.dataset.v === ans.correct;
+      results.push({q:qk, correct, explanation:ans.explanation,
+        userAns: sel ? sel.textContent : '(no answer)',
+        correctAns: ans.correct.toUpperCase()});
+    }
+    else if (ans.type === 'drag') {
+      let dragOk = true;
+      let allPlaced = true;
+      Object.entries(ans.zones).forEach(([zoneId, expected]) => {
+        const zone = document.getElementById(zoneId);
+        if (!zone) return;
+        const placed = Array.from(zone.children).map(c => c.id);
+        // check each expected item is in this zone
+        expected.forEach(id => {
+          if (!placed.includes(id)) { dragOk = false; }
+        });
+        // check no wrong items in this zone
+        placed.forEach(id => {
+          if (!expected.includes(id)) { dragOk = false; }
+        });
+      });
+      // check all items placed (not in bank)
+      const bank = document.getElementById('bank-'+prefix);
+      if (bank && bank.children.length > 0) { dragOk = false; allPlaced = false; }
+      correct = dragOk && allPlaced;
+      results.push({q:qk, correct, explanation:ans.explanation,
+        userAns: correct ? 'All correctly placed' : 'One or more items misplaced',
+        correctAns: 'See explanation below'});
+    }
+
+    if (correct) score++;
+  });
+
+  const total = qKeys.length;
+  const pass = score === total;
+  const panel = document.getElementById('feedback'+session);
+  panel.className = 'feedback-panel visible ' + (pass ? 'pass' : 'fail');
+  panel.querySelector('.fb-title').textContent = pass
+    ? '✓ Perfect score — session unlocked!'
+    : '✗ Not quite — review and try again';
+  panel.querySelector('.fb-score').textContent = score + ' / ' + total;
+
+  let detailHTML = '';
+  results.forEach((r, i) => {
+    detailHTML += '<div class="q-result">'
+      + '<span class="icon">'+(r.correct?'✅':'❌')+'</span>'
+      + '<div><strong>Question '+(i+1)+'</strong> — '+(r.correct?'Correct':'Your answer: '+r.userAns+(r.correct?'':' · Correct: '+r.correctAns))
+      + (r.correct?'':'<div class="explanation">'+r.explanation+'</div>')
+      + '</div></div>';
+  });
+  panel.querySelector('.fb-detail').innerHTML = detailHTML;
+
+  if (pass && session < 3) unlockSession(session + 1);
+
+  panel.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+// ── RETRY ────────────────────────────────────────────────────
+function retryQuiz(session) {
+  const prefix = 's'+session;
+  // reset MCQ
+  document.querySelectorAll('input[name^="'+prefix+'q"]').forEach(i => i.checked = false);
+  document.querySelectorAll('.mcq-opt').forEach(o => o.classList.remove('selected'));
+  // reset TF
+  document.querySelectorAll('[data-q^="'+prefix+'q"]').forEach(b => b.classList.remove('selected'));
+  // reset drag — move all items back to their bank
+  const bank = document.getElementById('bank-'+prefix);
+  if (bank) {
+    const qKeys = Object.keys(ANSWERS).filter(k => k.startsWith(prefix+'q') && ANSWERS[k].type === 'drag');
+    qKeys.forEach(qk => {
+      Object.keys(ANSWERS[qk].zones).forEach(zoneId => {
+        const zone = document.getElementById(zoneId);
+        if (zone) Array.from(zone.children).forEach(c => bank.appendChild(c));
+      });
+    });
+  }
+  const panel = document.getElementById('feedback'+session);
+  panel.className = 'feedback-panel';
+  window.scrollTo({top: panel.previousElementSibling?.previousElementSibling?.offsetTop || 0, behavior:'smooth'});
+}
+
+function showComplete() {
+  state.completed[3] = true;
+  saveState();
+  document.getElementById('completion-banner').style.display = 'block';
+  document.getElementById('completion-banner').scrollIntoView({behavior:'smooth'});
+}
+function resetProgress() {
+  if (!confirm('Reset all progress? Sessions 2 and 3 will be locked again.')) return;
+  try { localStorage.removeItem(STORAGE_KEY); } catch(e) {}
+  location.reload();
+}
+</script>
+</body>
+</html>
